@@ -1,10 +1,11 @@
-// Перемикач режиму: true — тестові дані, false — реальний C++ сервер Ангеліни
+// Режим роботи: true — локальні тестові дані (mock-режим), false — реальний C++ Backend
 const USE_MOCK_DATA = true;
 
-// Базова адреса API, про яку домовилися з Backend
-const API_BASE_URL = "http://localhost:8080/api/books";
+// Базова адреса C++ сервера та шлях до API книг
+const BACKEND_URL = "http://localhost:8080";
+const API_BASE_URL = BACKEND_URL + "/api/books";
 
-// Функція малює кольорову обкладинку, якщо користувач не вказав своє посилання
+// Функція малює кольорову обкладинку, якщо користувач не вказав власне посилання на картинку
 function makeCover(title, author, color) {
     const c = document.createElement("canvas");
     c.width = 300;
@@ -25,7 +26,7 @@ function makeCover(title, author, color) {
     return c.toDataURL();
 }
 
-// Початковий тестовий список книг
+// Початковий список тестових книг (використовується при першому відкритті у mock-режимі)
 const DEFAULT_MOCK_BOOKS = [
     {
         id: 1,
@@ -53,7 +54,7 @@ const DEFAULT_MOCK_BOOKS = [
     }
 ];
 
-// Бере збережені тестові книги з пам'яті браузера
+// Бере збережені тестові книги з пам'яті браузера (localStorage)
 function getLocalBooks() {
     const saved = localStorage.getItem("bookworld_mock_books");
     if (saved) {
@@ -68,44 +69,58 @@ function saveLocalBooks(books) {
     localStorage.setItem("bookworld_mock_books", JSON.stringify(books));
 }
 
-// 1. Отримати всі книги (GET /api/books)
+// Нормалізує об'єкт книги під стандартні поля: id, title, author, genre, description, cover
+function normalizeBook(book) {
+    return {
+        id: Number(book.id),
+        title: book.title || "",
+        author: book.author || "",
+        genre: book.genre || "",
+        description: book.description || "",
+        cover: book.cover || ""
+    };
+}
+// 1. Отримати всі книги (GET http://localhost:8080/api/books)
 async function fetchAllBooks() {
     if (USE_MOCK_DATA) {
-        return getLocalBooks();
+        return getLocalBooks().map(normalizeBook);
     }
     const response = await fetch(API_BASE_URL);
     if (!response.ok) {
         throw new Error("Не вдалося завантажити список книг із сервера");
     }
-    return await response.json();
+    const data = await response.json();
+    return Array.isArray(data) ? data.map(normalizeBook) : [];
 }
 
-// 2. Отримати одну книгу за її id (GET /api/books/{id})
+// 2. Отримати одну книгу за її id (GET http://localhost:8080/api/books/{id})
 async function fetchBookById(id) {
     if (USE_MOCK_DATA) {
         const books = getLocalBooks();
-        return books.find(book => book.id === Number(id)) || null;
+        const found = books.find(book => book.id === Number(id));
+        return found ? normalizeBook(found) : null;
     }
-    const response = await fetch(API_BASE_URL + "/" + id);
+    const response = await fetch(API_BASE_URL + "/" + encodeURIComponent(id));
     if (!response.ok) {
         return null;
     }
-    return await response.json();
+    const data = await response.json();
+    return data ? normalizeBook(data) : null;
 }
 
-// 3. Додати нову книгу (POST /api/books)
+// 3. Додати нову книгу (POST http://localhost:8080/api/books)
 async function createBook(bookData) {
     if (USE_MOCK_DATA) {
         const books = getLocalBooks();
         const nextId = books.length > 0 ? Math.max(...books.map(b => b.id)) + 1 : 1;
-        const newBook = {
+        const newBook = normalizeBook({
             id: nextId,
             title: bookData.title,
             author: bookData.author,
             genre: bookData.genre,
             description: bookData.description,
             cover: bookData.cover || makeCover(bookData.title, bookData.author, "#1e3a8a")
-        };
+        });
         books.push(newBook);
         saveLocalBooks(books);
         return newBook;
@@ -118,8 +133,12 @@ async function createBook(bookData) {
     if (!response.ok) {
         throw new Error("Помилка під час додавання книги");
     }
-    return await response.json();
-// 4. Оновити існуючу книгу (PUT /api/books/{id})
+    const data = await response.json();
+    return normalizeBook(data);
+}
+
+// 4. Оновити існуючу книгу (PUT http://localhost:8080/api/books/{id})
+// Тепер оголошена на верхньому рівні, а не всередині createBook()
 async function updateBook(id, bookData) {
     if (USE_MOCK_DATA) {
         const books = getLocalBooks();
@@ -131,18 +150,18 @@ async function updateBook(id, bookData) {
             ? bookData.cover
             : makeCover(bookData.title, bookData.author, "#1e3a8a");
 
-        books[index] = {
-            ...books[index],
+        books[index] = normalizeBook({
+            id: Number(id),
             title: bookData.title,
             author: bookData.author,
             genre: bookData.genre,
             description: bookData.description,
             cover: updatedCover
-        };
+        });
         saveLocalBooks(books);
         return books[index];
     }
-    const response = await fetch(API_BASE_URL + "/" + id, {
+    const response = await fetch(API_BASE_URL + "/" + encodeURIComponent(id), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(bookData)
@@ -150,9 +169,12 @@ async function updateBook(id, bookData) {
     if (!response.ok) {
         throw new Error("Помилка під час оновлення книги");
     }
-    return await response.json();
+    const data = await response.json();
+    return normalizeBook(data);
 }
-// 5. Видалити книгу за її id (DELETE /api/books/{id})
+
+// 5. Видалити книгу за її id (DELETE http://localhost:8080/api/books/{id})
+// Тепер оголошена на верхньому рівні, а не всередині createBook()
 async function deleteBook(id) {
     if (USE_MOCK_DATA) {
         const books = getLocalBooks();
@@ -160,12 +182,11 @@ async function deleteBook(id) {
         saveLocalBooks(filtered);
         return true;
     }
-    const response = await fetch(API_BASE_URL + "/" + id, {
+    const response = await fetch(API_BASE_URL + "/" + encodeURIComponent(id), {
         method: "DELETE"
     });
     if (!response.ok) {
         throw new Error("Помилка під час видалення книги");
     }
     return true;
-}
 }
