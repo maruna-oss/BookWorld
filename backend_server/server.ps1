@@ -1,8 +1,8 @@
 ﻿$file = "C:\Users\admin\Desktop\BookWorld\backend_server\data\books.txt"
 $srv = New-Object System.Net.HttpListener
-$srv.Prefixes.Add("http://localhost:8095/")
+$srv.Prefixes.Add("http://localhost:8080/")
 $srv.Start()
-Write-Host "Server running at http://localhost:8095/api/books" -ForegroundColor Green
+Write-Host "Server running at http://localhost:8080/api/books" -ForegroundColor Green
 
 while ($srv.IsListening) {
     $ctx = $srv.GetContext()
@@ -24,3 +24,4 @@ while ($srv.IsListening) {
     $res.OutputStream.Write($buf, 0, $buf.Length)
     $res.Close()
 }
+

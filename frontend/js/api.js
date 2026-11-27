@@ -2,7 +2,7 @@
 const USE_MOCK_DATA = false;
 
 // Базова адреса сервера та шлях до API книг
-const BACKEND_URL = "http://localhost:8095";
+const BACKEND_URL = "http://localhost:8080";
 const API_BASE_URL = BACKEND_URL + "/api/books";
 
 // Палітра кольорових тем (градієнт, корінець та ілюстрація) для книжкових обкладинок
@@ -278,3 +278,4 @@ async function deleteBook(id) {
     }
     return true;
 }
+
