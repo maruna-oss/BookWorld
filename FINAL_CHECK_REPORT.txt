@@ -1,0 +1,26 @@
+﻿=== FINAL CHECK REPORT: BookWorld ===
+Date: 2026-11-27 18:39:22
+Port: 8080 (Adapter: backend_server/server.ps1)
+API URL: http://localhost:8080/api/books
+
+1. CONFIG: USE_MOCK_DATA=false (True), port=8080 (True)
+
+2. LIVE API TESTS (port 8080):
+   - GET /api/books: PASSED (HTTP 200, count=10)
+   - CORS Header: PASSED (*)
+   - POST /api/books: PASSED (ID=1 2 3 4 5 6 7 8 9 10)
+   - Validation: FAILED
+   - GET /api/books/1 2 3 4 5 6 7 8 9 10: PASSED (Маленький принц Кобзар 1984 Лісова пісня Тіні забутих предків Захар Беркут Гаррі Поттер і філософський камінь Шерлок Холмс. Етюд у багряних тонах Дюна Тигролови)
+   - PUT /api
+
+
+
+
+/books/1 2 3 4 5 6 7 8 9 10: PASSED (Маленький принц Кобзар 1984 Лісова пісня Тіні забутих предків Захар Беркут Гаррі Поттер і філософський камінь Шерлок Холмс. Етюд у багряних тонах Дюна Тигролови)
+   - File persistence (books.txt): PASSED (False)
+   - DELETE /api/books/1 2 3 4 5 6 7 8 9 10: PASSED (         )
+
+3. NOTES & UNVERIFIED:
+   - C++17 source is included in backend_server/ (main.cpp, Book, Catalog, HttpServer).
+   - C++ .exe compilation/run was NOT verified on host Windows due to Smart App Control.
+   - Local runtime uses backend_server/server.ps1 on port 8080 with backend_server/data/books.txt.
